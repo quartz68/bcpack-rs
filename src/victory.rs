@@ -123,6 +123,12 @@ impl Reader<'_> {
 }
 
 impl Tables {
+    /// [`Tables::builtin`], parsed once for the process.
+    pub fn shared() -> Result<&'static Tables, Error> {
+        static T: once_cell::race::OnceBox<Result<Tables, Error>> = once_cell::race::OnceBox::new();
+        T.get_or_init(|| Box::new(Tables::builtin())).as_ref().map_err(|e| *e)
+    }
+
     /// The tables VIctory ships with.
     pub fn builtin() -> Result<Tables, Error> {
         Tables::parse(include_bytes!("../data/victory-tables.bin"))
