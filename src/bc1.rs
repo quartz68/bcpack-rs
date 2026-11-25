@@ -26,6 +26,8 @@
 //! counted in [`Bc1Output::unfitted_blocks`]. Blocks come out in stream order, which is the stored Gfx10
 //! tile order of the texture.
 
+#[allow(unused_imports)]
+use crate::prelude::*;
 use crate::rans::{self, DecodeError, LaneOutput};
 use serde_json::Value;
 

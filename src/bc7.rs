@@ -40,6 +40,8 @@
 //! The control codes and the dictionary are constants of the format; the full
 //! tables ship in `data/bc7.json` (see `docs/findings/bc345-bc7.md`).
 
+#[allow(unused_imports)]
+use crate::prelude::*;
 use crate::format::{self, Mode, Source, DICTIONARY};
 use crate::rans::{self, DecodeError, LaneOutput};
 use serde_json::Value;
@@ -302,8 +304,8 @@ impl Tables {
 
     /// The tables shipped in `data/bc7.json`.
     pub fn default_table() -> &'static Tables {
-        static T: std::sync::OnceLock<Tables> = std::sync::OnceLock::new();
-        T.get_or_init(|| Tables::from_json(DEFAULT_BC7_JSON).expect("embedded BC7 tables"))
+        static T: once_cell::race::OnceBox<Tables> = once_cell::race::OnceBox::new();
+        T.get_or_init(|| alloc::boxed::Box::new(Tables::from_json(DEFAULT_BC7_JSON).expect("embedded BC7 tables")))
     }
 }
 

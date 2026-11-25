@@ -36,6 +36,8 @@
 //! still carries a "known" flag for partial custom tables (see
 //! `docs/findings/bc345-bc7.md`).
 
+#[allow(unused_imports)]
+use crate::prelude::*;
 use crate::format::{self, Mode, Source, DICTIONARY};
 use crate::rans::{self, DecodeError, LaneOutput};
 use serde_json::Value;
@@ -331,15 +333,15 @@ impl Tables {
 
     /// The tables shipped in `data/` for `mode` (BC3, BC4 or BC5).
     pub fn default_for(mode: Mode) -> Option<&'static Tables> {
-        use std::sync::OnceLock;
-        static T: [OnceLock<Tables>; 3] = [OnceLock::new(), OnceLock::new(), OnceLock::new()];
+        use once_cell::race::OnceBox;
+        static T: [OnceBox<Tables>; 3] = [OnceBox::new(), OnceBox::new(), OnceBox::new()];
         let (slot, layout, text) = match mode {
             Mode::Bc3 => (0, &BC3, DEFAULT_BC3_JSON),
             Mode::Bc4 => (1, &BC4, DEFAULT_BC4_JSON),
             Mode::Bc5 => (2, &BC5, DEFAULT_BC5_JSON),
             _ => return None,
         };
-        Some(T[slot].get_or_init(|| Tables::from_json(layout, text).expect("embedded tables")))
+        Some(T[slot].get_or_init(|| alloc::boxed::Box::new(Tables::from_json(layout, text).expect("embedded tables"))))
     }
 }
 

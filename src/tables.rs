@@ -13,6 +13,8 @@
 // seg = 0 for symbol 0, k >= 1 for symbols [2^(k-1), 2^k).
 
 /// SHA-256 of the canonical table text (see `tools/gen_tables.py`).
+#[allow(unused_imports)]
+use crate::prelude::*;
 pub const TABLES_SHA256: &str = "346464df83c8be00905672091f2c64ac2eb0bb02efa9074a78b7620956f362d7";
 
 pub static BASE_TABLE: [[[u16; 10]; 16]; 9] = [

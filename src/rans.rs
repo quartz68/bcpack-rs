@@ -25,9 +25,12 @@
 //! The byte schedule therefore depends only on the lane states, which is what
 //! lets [`crate::encode`] build valid interleaved streams for tests.
 
+#[allow(unused_imports)]
+use crate::prelude::*;
 use crate::tables::{BASE_TABLE, FREQ_TABLE, RF_TABLE, RN_TABLE, RS_TABLE};
-use std::fmt;
-use std::sync::OnceLock;
+use alloc::{boxed::Box, string::String, vec, vec::Vec};
+use core::fmt;
+use once_cell::race::OnceBox;
 
 /// rANS lower bound (`MDU_RANS_LOWER_LIMIT`).
 pub const L: u32 = 1 << 24;
@@ -56,9 +59,9 @@ pub struct Model {
     /// Segment thresholds for the branch-free inverse: `base[k]` for enabled
     /// segments 1..nseg, `0x10000` (never reached) for disabled ones.
     thr: [u32; 10],
-    decode: OnceLock<DecodeTable>,
+    decode: OnceBox<DecodeTable>,
     /// Full inverse table (cf -> symbol), built on first use.
-    lut: OnceLock<Box<[u16]>>,
+    lut: OnceBox<Box<[u16]>>,
 }
 
 /// Flat 64 KiB low-byte symbol table plus 2 KiB packed per-symbol `(freq, cf)`
@@ -108,7 +111,7 @@ impl Model {
             thr[k] = BASE_TABLE[eab][q][k] as u32;
         }
         Model {
-            decode: OnceLock::new(),
+            decode: OnceBox::new(),
             thr,
             eab: eab as u8,
             q: q as u8,
@@ -118,13 +121,13 @@ impl Model {
             rs: RS_TABLE[eab][q],
             rn: RN_TABLE[eab][q],
             nseg: (eab + 2) as u8,
-            lut: OnceLock::new(),
+            lut: OnceBox::new(),
         }
     }
 
     #[inline]
     fn decode_table(&self) -> &DecodeTable {
-        self.decode.get_or_init(|| DecodeTable::build(self))
+        self.decode.get_or_init(|| Box::new(DecodeTable::build(self)))
     }
 
     /// The 65536-entry inverse table. Filled from the forward intervals
@@ -141,7 +144,7 @@ impl Model {
                 }
             }
             t[0] = self.inverse_exact(0);
-            t
+            Box::new(t)
         })
     }
 
@@ -221,7 +224,7 @@ impl Model {
     }
 }
 
-static MODELS: OnceLock<Vec<Model>> = OnceLock::new();
+static MODELS: OnceBox<Vec<Model>> = OnceBox::new();
 
 /// The 9 x 16 models, built once.
 pub fn model(eab: u8, q: u8) -> &'static Model {
@@ -233,7 +236,7 @@ pub fn model(eab: u8, q: u8) -> &'static Model {
                 v.push(Model::build(e, q));
             }
         }
-        v
+        Box::new(v)
     });
     &all[eab as usize * 16 + q as usize]
 }
@@ -285,7 +288,7 @@ impl fmt::Display for DecodeError {
     }
 }
 
-impl std::error::Error for DecodeError {}
+impl core::error::Error for DecodeError {}
 
 /// Where lane bytes come from.
 pub trait ByteSource {
@@ -407,7 +410,7 @@ pub fn decode_lanes<S: ByteSource>(
     }
     let total_cap = n
         .checked_mul(target)
-        .filter(|&c| c.checked_mul(std::mem::size_of::<u16>()).is_some_and(|b| b <= isize::MAX as usize))
+        .filter(|&c| c.checked_mul(core::mem::size_of::<u16>()).is_some_and(|b| b <= isize::MAX as usize))
         .ok_or_else(|| DecodeError::Invalid(format!("symbol buffer size overflow ({n} x {target})")))?;
     let mut symbols = Vec::new();
     symbols
@@ -672,7 +675,7 @@ fn phase1(i: usize, ln: &mut Lane) -> Result<(), DecodeError> {
 /// Iterate requesting lanes in feeder priority order (lowest lane first).
 #[inline]
 fn lane_indices(mut mask: u32) -> impl Iterator<Item = usize> {
-    std::iter::from_fn(move || {
+    core::iter::from_fn(move || {
         if mask == 0 {
             return None;
         }
@@ -751,7 +754,7 @@ pub fn decode_lanes_fast(
     let total_cap = n
         .checked_mul(target)
         .filter(|&c| {
-            c.checked_mul(std::mem::size_of::<u16>())
+            c.checked_mul(core::mem::size_of::<u16>())
                 .is_some_and(|b| b <= isize::MAX as usize)
         })
         .ok_or_else(|| {
@@ -766,7 +769,7 @@ pub fn decode_lanes_fast(
         .map_err(|_| DecodeError::Invalid(format!("cannot allocate {total_cap} symbols")))?;
     symbols.resize(total_cap, 0u16);
     let t0 = model(0, 0).decode_table();
-    let mut lanes: [FastLane; MAX_LANES] = std::array::from_fn(|i| FastLane {
+    let mut lanes: [FastLane; MAX_LANES] = core::array::from_fn(|i| FastLane {
         p1: 0,
         in_rem: 0,
         out_rem: 0,

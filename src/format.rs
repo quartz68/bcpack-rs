@@ -23,6 +23,8 @@
 //! entry `r - i - 1` (entry 0 plays block -1, entry 254 block -255).
 
 /// A BCPack mode (one per BCn family; BC2 has none).
+#[allow(unused_imports)]
+use crate::prelude::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Mode {
     Bc1,

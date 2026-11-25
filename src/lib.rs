@@ -34,11 +34,22 @@
 //! See `docs/BCPACK_SPEC.md` and `docs/findings/bc345-bc7.md` for the format
 //! and the evidence behind it.
 
+#![cfg_attr(not(feature = "std"), no_std)]
+extern crate alloc;
+
+/// What the standard prelude gives, for no_std builds.
+#[allow(unused_imports)]
+mod prelude {
+    pub use alloc::{borrow::ToOwned, boxed::Box, format, string::{String, ToString}, vec, vec::Vec};
+}
+
 pub mod bc1;
 pub mod bc7;
 pub mod bcn;
+#[cfg(feature = "std")]
 pub mod encode;
 pub mod format;
+#[cfg(feature = "std")]
 pub mod pixels;
 pub mod rans;
 pub mod tables;
@@ -51,6 +62,9 @@ mod texture;
 pub use texture::*;
 
 /// A decoded chunk in stored block order, including entropy and rebuild diagnostics.
+#[allow(unused_imports)]
+use crate::prelude::*;
+
 pub struct DecodedChunk {
     pub blocks: Vec<u8>,
     pub dictionary_refs: usize,

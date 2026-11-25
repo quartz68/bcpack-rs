@@ -18,8 +18,10 @@ required-features = ["cli"]
 
 [features]
 default = ["cli"]
+# The standard library; without it the decoder is no_std + alloc.
+std = ["serde_json/std"]
 # RDS5 (.ttpf) store reader, Gfx10 detiling, whole-texture decode and PNG output.
-ttpf = ["dep:flate2", "dep:png"]
+ttpf = ["std", "dep:flate2", "dep:png"]
 # The `bcpack` command-line tool.
 cli = ["ttpf", "dep:rayon"]
 
@@ -27,7 +29,8 @@ cli = ["ttpf", "dep:rayon"]
 flate2 = { version = "1.1", optional = true }
 png = { version = "0.18", optional = true }
 rayon = { version = "1.10", optional = true }
-serde_json = "1.0"
+serde_json = { version = "1.0", default-features = false, features = ["alloc"] }
+once_cell = { version = "1.19", default-features = false, features = ["race", "alloc"] }
 
 [dev-dependencies]
 sha2 = "0.10"
