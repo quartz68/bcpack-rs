@@ -1,5 +1,11 @@
 # bcpack-rs
 
+> [!WARNING]
+> **This is a private fork** (branch `no-std`) for isthmus. It adds a `no_std` + `alloc` build (default `std` feature off) and, behind the **`victory`** feature, a port of VIctory's BCPack block rebuild and table file (`src/victory.rs`, `data/victory-tables.bin`; VIctory by Marvisak and contributors, GPL-3.0-or-later). **A build with `victory` is GPL-3.0-or-later as a whole**, and those two files must never go upstream into this MIT OR Apache-2.0 project. The table file is shipped by VIctory as constants of the format its licence does not cover.
+>
+> Measured on retail texture pools (every 50th chunk of 46 stores, 2,117 chunks, 330 MB; `examples/parity.rs`, and a scratch comparison with VIctory's own crate): the port is identical to VIctory's decoder for BC1, BC3, BC4, BC5, BC6H and BC7. bcpack-rs's own rebuild is identical for BC3, BC4, BC5 and BC7, and its fitted BC1 tables differ in 161,619 of 37.2 M blocks (0.44%). Lanes are 78-92% of decode time (`examples/profile.rs`).
+
+
 Decoder for **BCPack**, the rANS entropy codec that the Xbox Series X|S Media Decompression Unit (MDU) uses for block-compressed (`BC1`-`BC7`) textures. Rust crate and CLI, a stdlib-only Python reference decoder, and a written spec ([`docs/BCPACK_SPEC.md`](docs/BCPACK_SPEC.md)).
 
 <p align="center">

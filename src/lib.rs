@@ -53,6 +53,9 @@ pub mod format;
 pub mod pixels;
 pub mod rans;
 pub mod tables;
+/// VIctory's block rebuild and tables (GPL-3.0-or-later; see the file).
+#[cfg(feature = "victory")]
+pub mod victory;
 #[cfg(feature = "ttpf")]
 pub mod ttpf;
 

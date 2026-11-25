@@ -20,6 +20,9 @@ required-features = ["cli"]
 default = ["cli"]
 # The standard library; without it the decoder is no_std + alloc.
 std = ["serde_json/std"]
+# VIctory's block rebuild and tables (BC6H, exact BC1): GPL-3.0-or-later,
+# so a build with this feature is GPL-3.0-or-later as a whole.
+victory = []
 # RDS5 (.ttpf) store reader, Gfx10 detiling, whole-texture decode and PNG output.
 ttpf = ["std", "dep:flate2", "dep:png"]
 # The `bcpack` command-line tool.
