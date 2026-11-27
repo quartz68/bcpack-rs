@@ -206,7 +206,7 @@ impl Tables {
             })
             .collect();
         let bc7 = (0..DICTIONARY)
-            .map(|_| {
+            .map(|k| {
                 let mut ep = Bc7Ep {
                     ctrl: r.u16(),
                     ..Default::default()
@@ -218,7 +218,19 @@ impl Tables {
                     bits: [r.u8(), r.u8()],
                     ..Default::default()
                 };
-                for v in ix.ix.as_flattened_mut() {
+                // Entry 0 holds all 32 indices right after its widths; the
+                // others repeat the widths (unused) and hold 31, as set 1
+                // has only 15 slots, which no entry uses (0 bits). Reading
+                // 32 everywhere took the repeated widths as the first index
+                // of entries 1.. and shifted the rest (XCL 7881dbc9, as
+                // Vice-Tay d15d8e7 describes it).
+                let n = if k == 0 {
+                    32
+                } else {
+                    r.u16();
+                    31
+                };
+                for v in &mut ix.ix.as_flattened_mut()[..n] {
                     *v = r.u16() as i16;
                 }
                 (ep, ix)
@@ -565,10 +577,20 @@ fn pbits(mode: u16) -> bool {
     matches!(mode, 0 | 1 | 3 | 6 | 7)
 }
 
+/// A control's channel rotation: only modes 4 and 5 have one (the bits
+/// are other fields in the rest; Vice-Tay 8d56dd9).
+fn rotation(ctrl: u16) -> usize {
+    if matches!(ctrl & 7, 4 | 5) {
+        usize::from(ctrl >> 3 & 3)
+    } else {
+        0
+    }
+}
+
 /// Channel precisions: the p-bit is red's lowest bit; rotation swaps alpha
 /// with the rotated channel.
 fn bc7_precision(ctrl: u16) -> [u8; 4] {
-    let (mode, rot) = (ctrl & 7, usize::from(ctrl >> 3 & 3));
+    let (mode, rot) = (ctrl & 7, rotation(ctrl));
     let mut p = BC7_BITS[usize::from(mode)];
     if rot != 0 {
         p.swap(3, rot - 1);
@@ -673,7 +695,7 @@ fn bc7_pack(ep: &Bc7Ep, ix: &Bc7Ix, prec: [u8; 4], out: &mut [u8]) {
     let mode = ctrl & 7;
     let subsets = usize::from((ctrl & 0xff) >> 6);
     let part = usize::from(ctrl >> 8 & 63);
-    let rot = usize::from(ctrl >> 3 & 3);
+    let rot = rotation(ctrl);
     let mut w = Bits::default();
     w.put(1 << mode, u32::from(mode) + 1);
     match mode {
@@ -980,5 +1002,32 @@ fn bc6<'a>(
         block.copy_from_slice(&w.v.to_le_bytes());
     }
     Ok(())
+}
+
+
+#[cfg(all(test, feature = "std"))]
+mod dictionary_tests {
+    use super::*;
+
+    /// BC7 dictionary entry 0 keeps its leading index; entries 1.. skip
+    /// their repeated widths (XCL 7881dbc9; Vice-Tay d15d8e7's test of the
+    /// same built-in tables).
+    #[test]
+    fn bc7_entry_0_keeps_its_leading_index() {
+        let t = Tables::shared().unwrap();
+        let (ep0, ix0) = &t.bc7[0];
+        assert_eq!(ep0.ctrl, 0);
+        assert_eq!(ix0.bits, [4, 0]);
+        assert_eq!(ix0.ix[0], [2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(ix0.ix[1], [0; 16]);
+    }
+
+    #[test]
+    fn bc7_rotation_only_in_modes_4_and_5() {
+        for mode in 0..8u16 {
+            let ctrl = mode | 2 << 3;
+            assert_eq!(rotation(ctrl), if matches!(mode, 4 | 5) { 2 } else { 0 });
+        }
+    }
 }
 
